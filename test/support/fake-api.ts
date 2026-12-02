@@ -4,7 +4,8 @@
 // Core's Panel draws its children, and core's Slider is replaced by a stub that
 // keeps the props it was last rendered with, so a test can drive a drag and its
 // commit the way the real one would. The UI kit's Button and segmented control
-// mark what they hold the way core's fill it.
+// mark what they hold the way core's fill it; its Section is a group named by
+// its title, and Stack and Row are plain boxes (a Row marks its alignment).
 
 import * as React from "react";
 import { create } from "zustand";
@@ -18,10 +19,13 @@ import type {
   PanelProps,
   PickDragTool,
   ProcessingStageContribution,
+  RowProps,
   SafelightAPI,
+  SectionProps,
   SegmentedControlProps,
   SettingsContribution,
   SliderProps,
+  StackProps,
   StoreApi,
   StylesheetContribution,
   UiTokens,
@@ -50,6 +54,8 @@ export interface Rig {
   settingsSections: SettingsContribution[];
   /** The extension's settings, as api.settings reads them. */
   settings: Map<string, unknown>;
+  /** Change a setting as Preferences does: write it, then tell api.settings.onChange. */
+  changeSetting(key: string, value: unknown): void;
   /** The params each captureFrame was asked to draw, in order. */
   captures: DevelopParams[];
   /** The tool this extension holds on the canvas, or null. */
@@ -58,6 +64,8 @@ export interface Rig {
   mask: { hsl: HSLAdjustments | undefined; commits: string[] };
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
+  /** How many times the live view was asked to build this extension's stages ahead. */
+  prewarms(): number;
 }
 
 function Button({ active, variant: _variant, size: _size, full: _full, type = "button", children, ...rest }: ButtonProps) {
@@ -78,6 +86,24 @@ function SegmentedControl({ value, onChange, options }: SegmentedControlProps) {
   );
 }
 
+function Section({ title, right, children }: SectionProps) {
+  return React.createElement(
+    "div",
+    { role: "group", "aria-label": typeof title === "string" ? title : undefined },
+    React.createElement("span", null, title),
+    right,
+    children,
+  );
+}
+
+function Stack({ children, gap, style }: StackProps) {
+  return React.createElement("div", { "data-stack": gap, style }, children);
+}
+
+function Row({ children, gap, align, style }: RowProps) {
+  return React.createElement("div", { "data-row": gap, "data-align": align, style }, children);
+}
+
 export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
   const calls: DevelopCall[] = [];
   const panels: PanelContribution[] = [];
@@ -85,13 +111,16 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
   const stylesheets: StylesheetContribution[] = [];
   const settingsSections: SettingsContribution[] = [];
   const settings = new Map<string, unknown>();
+  const settingsListeners = new Set<(key: string, value: unknown) => void>();
   const captures: DevelopParams[] = [];
   const pick = create<{ tool: PickDragTool | null }>(() => ({ tool: null }));
   const mask: Rig["mask"] = { hsl: undefined, commits: [] };
   const sliderProps = new Map<number, SliderProps>();
   let nextSlider = 0;
+  let prewarms = 0;
 
   const develop: StoreApi<DevelopStoreState> = create<DevelopStoreState>()((set) => ({
+    photoId: "photo-1",
     params: { hsl },
     setParam: (key, value) => {
       calls.push({ setParam: key, value });
@@ -130,7 +159,10 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
     registerSettings: (c) => void settingsSections.push(c),
     settings: {
       get: <T,>(key: string, fallback: T) => (settings.has(key) ? (settings.get(key) as T) : fallback),
-      onChange: () => () => {},
+      onChange: (cb) => {
+        settingsListeners.add(cb);
+        return () => void settingsListeners.delete(cb);
+      },
     },
     components: { Panel, Slider, PickerIcon },
     stores: { useDevelopStore: develop },
@@ -140,6 +172,7 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
         return { width: 100, height: 100, close: () => {} } as unknown as ImageBitmap;
       },
       setPickDrag: (tool) => pick.setState({ tool }),
+      prewarmStages: () => void prewarms++,
       usePickDragHeld: () => pick((s) => s.tool !== null),
       useMaskScope: (): MaskScope => {
         const value = maskStore((s) => s.hsl);
@@ -153,7 +186,7 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
         };
       },
     },
-    ui: { tokens: TOKENS, Button, SegmentedControl },
+    ui: { tokens: TOKENS, Button, SegmentedControl, Section, Stack, Row },
   };
 
   return {
@@ -165,6 +198,10 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
     stylesheets,
     settingsSections,
     settings,
+    changeSetting: (key, value) => {
+      settings.set(key, value);
+      for (const listener of settingsListeners) listener(key, value);
+    },
     captures,
     held: () => pick.getState().tool,
     mask,
@@ -174,5 +211,6 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
         if (!props) throw new Error("a slider without props");
         return props;
       }),
+    prewarms: () => prewarms,
   };
 }

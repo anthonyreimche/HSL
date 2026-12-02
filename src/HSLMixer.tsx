@@ -10,12 +10,17 @@
 import { HSL_CHANNELS } from "./bands";
 import { React, api } from "./rt";
 import type { HSLAdjustments, HSLBand, HSLChannel } from "./safelight";
-import { cls } from "./styles";
 
 export const BAND_OPTIONS: { value: HSLBand; label: string }[] = [
   { value: "hue", label: "Hue" },
   { value: "saturation", label: "Sat" },
   { value: "luminance", label: "Lum" },
+];
+
+const ALL_BANDS: { value: HSLBand; title: string }[] = [
+  { value: "hue", title: "Hue" },
+  { value: "saturation", title: "Saturation" },
+  { value: "luminance", title: "Luminance" },
 ];
 
 export const HSL_CHANNEL_COLORS: Record<HSLChannel, string> = {
@@ -29,10 +34,31 @@ export const HSL_CHANNEL_COLORS: Record<HSLChannel, string> = {
   magenta: "#e84393",
 };
 
+const CHANNEL_NAMES: Record<HSLChannel, string> = {
+  red: "Red",
+  orange: "Orange",
+  yellow: "Yellow",
+  green: "Green",
+  aqua: "Aqua",
+  blue: "Blue",
+  purple: "Purple",
+  magenta: "Magenta",
+};
+
+const STEP = 1;
+
+/** `v` on the sliders' step: core's Slider prints its value raw, and a value
+ *  off the step (a paste, a preset, a typed 12.7) would show its decimals. A
+ *  -0.4 lands on 0, not -0, so it neither shows nor stores as moved. */
+const onStep = (v: number): number => {
+  const snapped = Math.round(v / STEP) * STEP;
+  return snapped === 0 ? 0 : snapped;
+};
+
 export interface HSLMixerProps {
   value: HSLAdjustments;
   onChange: (band: HSLBand, channel: HSLChannel, value: number) => void;
-  onCommit: (channel: HSLChannel) => void;
+  onCommit: (band: HSLBand, channel: HSLChannel) => void;
   /** Controlled band selection (shared with the target tool). */
   selectedBand?: HSLBand;
   onBandChange?: (band: HSLBand) => void;
@@ -54,25 +80,30 @@ function BandSliders({
   onCommit: HSLMixerProps["onCommit"];
 }) {
   const { Slider } = api.components;
+  const { Stack, Row } = api.ui;
   return (
-    <div className={cls.sliders}>
+    <Stack gap={2}>
       {HSL_CHANNELS.map((channel) => (
-        <div key={channel} className={cls.row}>
-          <span className={cls.dot} style={{ background: HSL_CHANNEL_COLORS[channel] }} />
-          <div className={cls.grow}>
+        <Row key={channel} gap={6}>
+          <span
+            title={CHANNEL_NAMES[channel]}
+            style={{ width: 8, height: 8, flexShrink: 0, borderRadius: 9999, background: HSL_CHANNEL_COLORS[channel] }}
+          />
+          <div style={{ flex: 1 }}>
             <Slider
               label=""
               ariaLabel={`${channel} ${band}`}
-              value={value[band][channel]}
+              value={onStep(value[band][channel])}
               min={-100}
               max={100}
-              onChange={(v) => onChange(band, channel, v)}
-              onCommit={() => onCommit(channel)}
+              step={STEP}
+              onChange={(v) => onChange(band, channel, onStep(v))}
+              onCommit={() => onCommit(band, channel)}
             />
           </div>
-        </div>
+        </Row>
       ))}
-    </div>
+    </Stack>
   );
 }
 
@@ -80,24 +111,23 @@ export function HSLMixer({ value, onChange, onCommit, selectedBand, onBandChange
   const [internalBand, setInternalBand] = React.useState<HSLBand>("hue");
   const band = selectedBand ?? internalBand;
   const setBand = onBandChange ?? setInternalBand;
-  const { SegmentedControl } = api.ui;
+  const { SegmentedControl, Section, Stack } = api.ui;
 
   if (view === "all") {
     return (
-      <div className={cls.bands}>
-        {BAND_OPTIONS.map((b) => (
-          <div key={b.value}>
-            <div className={cls.bandHeading}>{b.value}</div>
+      <Stack gap={12}>
+        {ALL_BANDS.map((b) => (
+          <Section key={b.value} title={b.title}>
             <BandSliders band={b.value} value={value} onChange={onChange} onCommit={onCommit} />
-          </div>
+          </Section>
         ))}
-      </div>
+      </Stack>
     );
   }
 
   return (
-    <>
-      <div className={cls.spaced} role="group" aria-label="HSL band">
+    <Stack gap={8}>
+      <div role="group" aria-label="HSL band">
         <SegmentedControl
           size="sm"
           value={band}
@@ -109,6 +139,6 @@ export function HSLMixer({ value, onChange, onCommit, selectedBand, onBandChange
         />
       </div>
       <BandSliders band={band} value={value} onChange={onChange} onCommit={onCommit} />
-    </>
+    </Stack>
   );
 }

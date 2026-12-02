@@ -3,28 +3,43 @@
 // attribution-preservation term (GPL v3 §7b) — see LICENSE. This notice must
 // be preserved in derived versions.
 
-// The band the panel shows and the target tool drags (Hue, Saturation or
-// Luminance), shared by both. Ephemeral: it starts at Hue each session, as
-// core's did.
+// The panel's choices for the session, held outside it so they outlive a
+// remount (Library and back): the band the panel shows and the target tool
+// drags (Hue, Saturation or Luminance), which starts at Hue as core's did, and
+// the Tabs / All layout picked, which until a pick, and again after a change to
+// it, follows Preferences ▸ HSL.
 
 import { React } from "./rt";
 import type { HSLBand } from "./safelight";
+import type { HslView } from "./settings";
 
-let band: HSLBand = "hue";
-const listeners = new Set<() => void>();
-
-export const selectedBand = (): HSLBand => band;
-
-export function selectBand(next: HSLBand): void {
-  if (next === band) return;
-  band = next;
-  for (const listener of listeners) listener();
+function sessionValue<T>(initial: T) {
+  let value = initial;
+  const listeners = new Set<() => void>();
+  const get = (): T => value;
+  const set = (next: T): void => {
+    if (next === value) return;
+    value = next;
+    for (const listener of listeners) listener();
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  };
+  const use = (): T => React.useSyncExternalStore(subscribe, get);
+  return { get, set, use };
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
+const band = sessionValue<HSLBand>("hue");
 
+export const selectedBand = band.get;
+export const selectBand = band.set;
 /** React hook: the selected band. */
-export const useSelectedBand = (): HSLBand => React.useSyncExternalStore(subscribe, selectedBand);
+export const useSelectedBand = band.use;
+
+const view = sessionValue<HslView | null>(null);
+
+/** Pick the layout for the session; null goes back to the preference's. */
+export const pickView = view.set;
+/** React hook: the layout picked this session, or null for none yet. */
+export const usePickedView = view.use;

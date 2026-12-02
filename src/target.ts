@@ -6,7 +6,8 @@
 // The target tool: press on a colour in the image and drag up or down to move
 // the selected band's sliders for that colour. The drag spreads over the bands
 // by their weights at the pressed hue (bands.ts), and a whole drag is one undo
-// step, "HSL Picker". It runs as the canvas's pick-drag tool, so core probes
+// step named for the band and the colour it moves most ("HSL Target red hue",
+// as a slider's "HSL red hue"). It runs as the canvas's pick-drag tool, so core probes
 // the colour under the press. That colour is shown after HSL's own shift, so
 // while any band is moved the tool reads the press from a capture of the view
 // with HSL at its defaults instead: the bands are weighted by the colour HSL
@@ -16,7 +17,7 @@ import { HSL_CHANNELS, bandWeights, rgbToHue } from "./bands";
 import { selectedBand } from "./band-store";
 import { RANGE_DEFAULT, SENSITIVITY_DEFAULT, SMOOTHNESS_DEFAULT } from "./settings";
 import { preference } from "./stages";
-import type { CanvasPoint, HSLAdjustments, PickDragTool, SafelightAPI } from "./safelight";
+import type { CanvasPoint, HSLAdjustments, HSLBand, PickDragTool, SafelightAPI } from "./safelight";
 
 /** Weights under this move nothing. */
 const NEGLIGIBLE = 0.01;
@@ -48,6 +49,8 @@ const readBitmapPixel: PixelReader = (frame, point) => {
 };
 
 interface Drag {
+  /** The band the press took its start from. */
+  band: HSLBand;
   startY: number;
   start: number[];
   /** Null until the press's colour has been read. */
@@ -75,20 +78,24 @@ export function targetTool(api: SafelightAPI, readPixel: PixelReader = readBitma
   const apply = (d: Drag) => {
     if (!d.weights || d.y === null) return;
     d.moved = true;
-    // Up raises the band; the sensitivity is slider units per pixel.
+    // Up raises the band; the sensitivity is slider units per canvas buffer
+    // pixel, which core's pick-drag points count in.
     const delta = -(d.y - d.startY) * api.settings.get("pickerSensitivity", SENSITIVITY_DEFAULT);
     const { hsl } = develop.getState().params;
-    const band = selectedBand();
+    const { band } = d;
     const values = { ...hsl[band] };
     d.weights.forEach((weight, i) => {
       if (weight < NEGLIGIBLE) return;
-      values[HSL_CHANNELS[i]] = Math.max(-100, Math.min(100, d.start[i] + delta * weight));
+      values[HSL_CHANNELS[i]] = Math.round(Math.max(-100, Math.min(100, d.start[i] + delta * weight)));
     });
     develop.getState().setParam("hsl", { ...hsl, [band]: values });
   };
 
   const commit = (d: Drag) => {
-    if (d.moved) void develop.getState().commitEdit("HSL Picker");
+    if (!d.moved || !d.weights) return;
+    const weights = d.weights;
+    const most = weights.reduce((best, w, i) => (w > weights[best] ? i : best), 0);
+    void develop.getState().commitEdit(`HSL Target ${HSL_CHANNELS[most]} ${d.band}`);
   };
 
   /** The colour under the press as HSL receives it; the shown one when the
@@ -105,10 +112,11 @@ export function targetTool(api: SafelightAPI, readPixel: PixelReader = readBitma
   return {
     onDown(shown, point) {
       const { hsl } = develop.getState().params;
-      const band = hsl[selectedBand()];
+      const band = selectedBand();
       const d: Drag = {
+        band,
         startY: point.y,
-        start: HSL_CHANNELS.map((ch) => band[ch]),
+        start: HSL_CHANNELS.map((ch) => hsl[band][ch]),
         weights: null,
         y: null,
         moved: false,

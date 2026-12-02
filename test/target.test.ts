@@ -58,7 +58,26 @@ describe("targetTool", () => {
     expect(rig.develop.getState().params.hsl.hue.green).toBeCloseTo(20);
     expect(rig.develop.getState().params.hsl.hue.red).toBe(0);
     tool.onUp();
-    expect(rig.calls.at(-1)).toEqual({ commitEdit: "HSL Picker" });
+    expect(rig.calls.at(-1)).toEqual({ commitEdit: "HSL Target green hue" });
+  });
+
+  it("names the band and the colour it moved most in the history label", async () => {
+    const rig = fakeApi();
+    initRuntime(rig.api);
+    const tool = targetTool(rig.api, () => null);
+    selectBand("saturation");
+    tool.onDown([0.2, 0.3, 0.9], { x: 0, y: 100 });
+    tool.onMove({ x: 0, y: 60 });
+    tool.onUp();
+    selectBand("luminance");
+    tool.onDown([1, 0.6, 0], { x: 0, y: 100 });
+    tool.onMove({ x: 0, y: 60 });
+    tool.onUp();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(rig.calls.filter((c) => "commitEdit" in c)).toEqual([
+      { commitEdit: "HSL Target blue saturation" },
+      { commitEdit: "HSL Target orange luminance" },
+    ]);
   });
 
   it("drags from where the sliders were at the press, not from the last move", () => {
@@ -94,7 +113,18 @@ describe("targetTool", () => {
     tool.onMove({ x: 0, y: 0 });
     const weights = bandWeights(45, 1, 1);
     const { hue } = rig.develop.getState().params.hsl;
-    HSL_CHANNELS.forEach((ch, i) => expect(hue[ch], ch).toBeCloseTo(weights[i] >= 0.01 ? 50 * weights[i] : 0));
+    HSL_CHANNELS.forEach((ch, i) => expect(hue[ch], ch).toBe(weights[i] >= 0.01 ? Math.round(50 * weights[i]) : 0));
+  });
+
+  it("writes whole slider units, as the sliders step", () => {
+    const { rig, tool } = setup();
+    rig.settings.set("pickerSensitivity", 0.35);
+    tool.onDown([1, 0.75, 0], { x: 0, y: 100 });
+    tool.onMove({ x: 0, y: 63 });
+    const { hue } = rig.develop.getState().params.hsl;
+    expect(hue.orange).not.toBe(0);
+    expect(hue.yellow).not.toBe(0);
+    HSL_CHANNELS.forEach((ch) => expect(Number.isInteger(hue[ch]), `${ch} ${hue[ch]}`).toBe(true));
   });
 
   it("writes and commits nothing without a press", () => {
@@ -154,7 +184,7 @@ describe("targetTool over HSL's own adjustment", () => {
     expect(rig.calls).toEqual([]);
     await settle();
     expect(rig.develop.getState().params.hsl.hue.orange).toBeCloseTo(80);
-    expect(rig.calls.at(-1)).toEqual({ commitEdit: "HSL Picker" });
+    expect(rig.calls.at(-1)).toEqual({ commitEdit: "HSL Target orange hue" });
   });
 
   it("falls back to the colour shown when the view can't be captured", async () => {
@@ -204,6 +234,6 @@ describe("targetTool's history", () => {
     await settle();
     tool.onUp();
     expect(rig.develop.getState().params.hsl.hue.orange).toBeCloseTo(90);
-    expect(rig.calls.filter((c) => "commitEdit" in c)).toEqual([{ commitEdit: "HSL Picker" }]);
+    expect(rig.calls.filter((c) => "commitEdit" in c)).toEqual([{ commitEdit: "HSL Target orange hue" }]);
   });
 });

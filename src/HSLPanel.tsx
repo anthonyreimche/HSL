@@ -8,12 +8,12 @@
 // same mixer over a mask's own bands. The target tool drives the photo's bands
 // only.
 
-import { useSelectedBand, selectBand } from "./band-store";
+import { pickView, selectBand, usePickedView, useSelectedBand } from "./band-store";
 import { BAND_OPTIONS, HSLMixer } from "./HSLMixer";
 import { React, api } from "./rt";
 import type { HSLAdjustments, HSLBand, HSLChannel, MaskPanelContribution, PickDragTool } from "./safelight";
 import { VIEW_DEFAULT, type HslView } from "./settings";
-import { cls } from "./styles";
+import { isDefaultHSL } from "./stages";
 
 const VIEWS: { value: HslView; label: string }[] = [
   { value: "tabs", label: "Tabs" },
@@ -25,70 +25,105 @@ const withValue = (hsl: HSLAdjustments, band: HSLBand, channel: HSLChannel, valu
   [band]: { ...hsl[band], [channel]: value },
 });
 
+// How long an ask to build ahead waits for the window to fall idle at most.
+const WARM_WAIT_MS = 2000;
+
+const subscribeDefaultView = (onChange: () => void) =>
+  api.settings.onChange((key) => {
+    if (key === "defaultView") onChange();
+  });
+
+const defaultView = () => api.settings.get<HslView>("defaultView", VIEW_DEFAULT);
+
+/** React hook: Preferences ▸ HSL's default layout, following a change made
+ *  while the panel is open. */
+const useDefaultView = () => React.useSyncExternalStore(subscribeDefaultView, defaultView);
+
+function whenIdle(fn: () => void): () => void {
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(fn, { timeout: WARM_WAIT_MS });
+    return () => cancelIdleCallback(id);
+  }
+  const id = setTimeout(fn, WARM_WAIT_MS);
+  return () => clearTimeout(id);
+}
+
 /** The panel, with the target tool it switches on. */
 export function hslPanel(target: PickDragTool) {
   return function HSLPanel() {
     const { Panel, PickerIcon } = api.components;
-    const { Button, SegmentedControl } = api.ui;
+    const { Button, SegmentedControl, Row, Stack } = api.ui;
     const useDevelopStore = api.stores.useDevelopStore;
     const hsl = useDevelopStore((s) => s.params.hsl);
     const setParam = useDevelopStore((s) => s.setParam);
     const commitEdit = useDevelopStore((s) => s.commitEdit);
+    const photoId = useDevelopStore((s) => s.photoId);
     const picking = api.develop.usePickDragHeld();
     const band = useSelectedBand();
-    const [view, setView] = React.useState<HslView>(() => api.settings.get("defaultView", VIEW_DEFAULT));
+    const preferred = useDefaultView();
+    const view = usePickedView() ?? preferred;
+    const resting = isDefaultHSL(hsl);
+
+    // While every band rests at 0 the stage is out of the program, and the
+    // first band moved builds it in, which takes over a second on some GPUs.
+    React.useEffect(() => {
+      if (!photoId || !resting) return;
+      return whenIdle(() => api.develop.prewarmStages());
+    }, [photoId, resting]);
 
     return (
       <Panel title="HSL">
-        <div className={cls.toolbar}>
-          <Button
-            size="sm"
-            active={picking}
-            aria-pressed={picking}
-            title={`Click-drag up/down on the image to adjust ${band}`}
-            onClick={() => api.develop.setPickDrag(picking ? null : target)}
-          >
-            <PickerIcon />
-            Target
-          </Button>
-
-          <div role="group" aria-label="HSL view">
-            <SegmentedControl
+        <Stack gap={8}>
+          <Row justify="space-between" align="stretch" gap={8}>
+            <Button
               size="sm"
-              value={view}
-              onChange={(v) => {
-                const picked = VIEWS.find((o) => o.value === v);
-                if (picked) setView(picked.value);
-              }}
-              options={VIEWS}
-            />
-          </div>
-        </div>
+              active={picking}
+              aria-pressed={picking}
+              title={`Click-drag up/down on the image to adjust ${band}`}
+              onClick={() => api.develop.setPickDrag(picking ? null : target)}
+            >
+              <PickerIcon />
+              Target
+            </Button>
 
-        {/* The All layout has no band tabs, so while the target tool is on a
-            compact band switch gives the drag its target. */}
-        {view === "all" && picking && (
-          <div className={cls.spaced} role="group" aria-label="Target band">
-            <SegmentedControl
-              size="sm"
-              value={band}
-              onChange={(b) => {
-                const picked = BAND_OPTIONS.find((o) => o.value === b);
-                if (picked) selectBand(picked.value);
-              }}
-              options={BAND_OPTIONS}
-            />
-          </div>
-        )}
+            <div role="group" aria-label="HSL view">
+              <SegmentedControl
+                size="sm"
+                value={view}
+                onChange={(v) => {
+                  const picked = VIEWS.find((o) => o.value === v);
+                  if (picked) pickView(picked.value);
+                }}
+                options={VIEWS}
+              />
+            </div>
+          </Row>
 
-        <HSLMixer
-          value={hsl}
-          onChange={(b, channel, v) => setParam("hsl", withValue(hsl, b, channel, v))}
-          onCommit={(channel) => void commitEdit(`HSL ${channel}`)}
-          selectedBand={band}
-          onBandChange={selectBand}
-          view={view}
-        />
+          {/* The All layout has no band tabs, so while the target tool is on a
+              compact band switch gives the drag its target. */}
+          {view === "all" && picking && (
+            <div role="group" aria-label="Target band">
+              <SegmentedControl
+                size="sm"
+                value={band}
+                onChange={(b) => {
+                  const picked = BAND_OPTIONS.find((o) => o.value === b);
+                  if (picked) selectBand(picked.value);
+                }}
+                options={BAND_OPTIONS}
+              />
+            </div>
+          )}
+
+          <HSLMixer
+            value={hsl}
+            onChange={(b, channel, v) => setParam("hsl", withValue(hsl, b, channel, v))}
+            onCommit={(b, channel) => void commitEdit(`HSL ${channel} ${b}`)}
+            selectedBand={band}
+            onBandChange={selectBand}
+            view={view}
+          />
+        </Stack>
       </Panel>
     );
   };
@@ -104,7 +139,7 @@ function HSLMaskPanel() {
     <HSLMixer
       value={hsl}
       onChange={(band, channel, v) => scope.setHsl(withValue(hsl, band, channel, v))}
-      onCommit={(channel) => scope.commit(`Mask HSL ${channel}`)}
+      onCommit={(band, channel) => scope.commit(`Mask HSL ${channel} ${band}`)}
     />
   );
 }

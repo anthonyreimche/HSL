@@ -6,7 +6,10 @@
 // Preferences ▸ HSL, as core's built-in registered it: the panel's default
 // layout, the band shaping the stage reads (Colour range, Smoothness), and the
 // target tool's sensitivity. The keys are core's, which Safelight 3.2.0 moved
-// under this extension's id with the rest of its settings.
+// under this extension's id with the rest of its settings. Core's mask mixer
+// weights a mask's bands with the default shaping, and its pick-drag hands the
+// target tool canvas buffer pixels, whose size on screen varies with the photo,
+// zoom and dock, so the hints promise neither.
 
 import type { SettingsContribution } from "./safelight";
 
@@ -36,7 +39,7 @@ export const HSL_SETTINGS: SettingsContribution = {
     {
       key: "hueRange",
       label: "Colour range",
-      hint: "How wide each colour's selection reaches. Lower is more surgical (tighter bands); higher blends neighbouring colours. 100 is the default seamless tiling.",
+      hint: "How wide each colour's selection reaches. Lower is more surgical (tighter bands); higher blends neighbouring colours. 100 is the default seamless tiling. A mask's own mixer keeps 100.",
       type: "number",
       default: RANGE_DEFAULT,
       min: 50,
@@ -46,7 +49,7 @@ export const HSL_SETTINGS: SettingsContribution = {
     {
       key: "smoothness",
       label: "Smoothness",
-      hint: "How soft the transition between colours is. Lower gives more defined band edges; higher feathers them. 100 matches the default.",
+      hint: "How soft the transition between colours is. Lower gives more defined band edges; higher feathers them. 100 matches the default. A mask's own mixer keeps 100.",
       type: "number",
       default: SMOOTHNESS_DEFAULT,
       min: 0,
@@ -56,7 +59,7 @@ export const HSL_SETTINGS: SettingsContribution = {
     {
       key: "pickerSensitivity",
       label: "Target tool sensitivity",
-      hint: "How far an on-image drag moves the sliders (units per pixel).",
+      hint: "How far an on-image drag moves the sliders. Higher moves them further.",
       type: "number",
       default: SENSITIVITY_DEFAULT,
       min: 0.1,

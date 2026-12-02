@@ -13,9 +13,9 @@ The Develop **HSL** panel: hue, saturation and luminance for eight colours
 
 Preferences ▸ HSL also sets how wide each colour's selection reaches (Colour
 range), how softly neighbouring colours blend (Smoothness), and how far a
-target drag moves the sliders. Each gesture is one Undo step. Right-click the
-panel's header and choose **Reset to defaults** to clear every band as one
-step.
+target drag moves the sliders. Masks' own HSL keeps the default Colour range
+and Smoothness. Each gesture is one Undo step. Right-click the panel's header
+and choose **Reset to defaults** to clear every band as one step.
 
 Until Safelight 3.2.0 this panel was built in. It keeps the built-in panel's
 id (`core.hsl`), so layouts saved before then keep it where it was, and photos

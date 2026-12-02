@@ -11,7 +11,7 @@
 // standalone bundles, so the host's source is not on the type path; React
 // types come from @types/react (dev only).
 
-import type { ButtonHTMLAttributes, ComponentType, JSX, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ComponentType, JSX, ReactNode } from "react";
 
 /** A release line: the process version its stage text was written for, and
  *  the extension's major version. */
@@ -36,6 +36,8 @@ export interface DevelopParams {
 }
 
 export interface DevelopStoreState {
+  /** The photo Develop has open, or null. */
+  photoId: string | null;
   params: DevelopParams;
   setParam<K extends keyof DevelopParams>(key: K, value: DevelopParams[K]): void;
   /** End a gesture: one undoable history step under `label`. */
@@ -178,6 +180,29 @@ export interface SegmentedControlProps {
     size?: "sm" | "md";
 }
 
+export interface SectionProps {
+    title: ReactNode;
+    /** Optional control rendered at the right of the section header. */
+    right?: ReactNode;
+    children: ReactNode;
+}
+
+export interface StackProps {
+    children: ReactNode;
+    /** Gap in pixels. */
+    gap?: number;
+    style?: CSSProperties;
+}
+
+export interface RowProps {
+    children: ReactNode;
+    gap?: number;
+    align?: CSSProperties["alignItems"];
+    justify?: CSSProperties["justifyContent"];
+    wrap?: boolean;
+    style?: CSSProperties;
+}
+
 export interface PanelProps {
   title: string;
   defaultOpen?: boolean;
@@ -250,6 +275,10 @@ export interface SafelightAPI {
     setPickDrag(tool: PickDragTool | null): void;
     /** React hook: whether this extension holds the pick-drag tool. */
     usePickDragHeld(): boolean;
+    /** A hint that this extension's stages are about to be needed: the live
+     *  view builds, in the background, the program with them in while they are
+     *  dormant. Already built, it costs nothing. Needs Safelight 3.2.4. */
+    prewarmStages(): void;
     /** The mask a PanelContribution.mask component belongs to. */
     useMaskScope(): MaskScope;
   };
@@ -257,6 +286,9 @@ export interface SafelightAPI {
     tokens: UiTokens;
     Button: (props: ButtonProps) => JSX.Element;
     SegmentedControl: (props: SegmentedControlProps) => JSX.Element;
+    Section: (props: SectionProps) => JSX.Element;
+    Stack: (props: StackProps) => JSX.Element;
+    Row: (props: RowProps) => JSX.Element;
   };
 }
 

@@ -1,18 +1,35 @@
 // What activate() registers: the HSL panel under core's old panel id, title,
 // dock spot, reset and mask instance (so saved layouts and masks keep it),
-// Preferences ▸ HSL as core had it, the stylesheet, and the mixer's stage of
-// this release's line.
+// Preferences ▸ HSL as core had it, and the mixer's stage of this release's
+// line; no stylesheet. And what a Preferences ▸ HSL change does at once.
 
-import { describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { pickView } from "../src/band-store";
 import { HSL_MASK_PANEL } from "../src/HSLPanel";
-import { LINE, PANEL_ID, STYLESHEET_ID, activate } from "../src/index";
+import { LINE, PANEL_ID, activate } from "../src/index";
 import type { ProcessingStageContribution } from "../src/safelight";
 import { HSL_SETTINGS } from "../src/settings";
 import { hslStage } from "../src/stages";
+import { React } from "../src/rt";
 import manifest from "../safelight.json";
 import { DEFAULT_HSL, fakeApi } from "./support/fake-api";
 
 const text = ({ derive: _, ...rest }: ProcessingStageContribution) => rest;
+
+const RED = { ...DEFAULT_HSL, hue: { ...DEFAULT_HSL.hue, red: 100 } };
+
+/** The layout the panel's Tabs / All switch holds. */
+const holding = () =>
+  within(screen.getByRole("group", { name: "HSL view" }))
+    .getAllByRole("button")
+    .filter((b) => b.dataset.active === "true")
+    .map((b) => b.textContent);
+
+afterEach(() => {
+  cleanup();
+  pickView(null);
+});
 
 describe("activate", () => {
   it("registers the HSL panel, as core's core.hsl did", () => {
@@ -63,10 +80,51 @@ describe("activate", () => {
     expect(LINE).toBe(3);
   });
 
-  it("registers its stylesheet once, in the theme's colours", () => {
+  it("registers no stylesheet: the kit lays the panel out", () => {
     const rig = fakeApi();
     activate(rig.api);
-    expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
-    expect(rig.stylesheets[0].css).toContain("var(--color-text-muted)");
+    expect(rig.stylesheets).toEqual([]);
+  });
+});
+
+describe("a Preferences ▸ HSL change", () => {
+  it("has the live view draw the band shaping (Colour range, Smoothness) at once", () => {
+    const rig = fakeApi(RED);
+    activate(rig.api);
+    rig.changeSetting("hueRange", 50);
+    rig.changeSetting("smoothness", 0);
+    const redraws = rig.calls.filter((c) => "setParam" in c);
+    expect(redraws).toEqual([
+      { setParam: "hsl", value: RED },
+      { setParam: "hsl", value: RED },
+    ]);
+    expect(redraws.every((c) => "value" in c && c.value !== RED)).toBe(true);
+    expect(rig.calls.some((c) => "commitEdit" in c)).toBe(false);
+  });
+
+  it("draws nothing for the other settings, or with no photo open", () => {
+    const rig = fakeApi(RED);
+    activate(rig.api);
+    rig.changeSetting("pickerSensitivity", 1);
+    rig.changeSetting("defaultView", "all");
+    rig.develop.setState({ photoId: null });
+    rig.changeSetting("hueRange", 150);
+    expect(rig.calls).toEqual([]);
+  });
+
+  it("puts the layout it names in place of one picked earlier this session, panel open or not", () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    const Panel = rig.panels[0].component;
+    render(React.createElement(Panel));
+    fireEvent.click(within(screen.getByRole("group", { name: "HSL view" })).getByRole("button", { name: "Tabs" }));
+    act(() => rig.changeSetting("defaultView", "all"));
+    expect(holding()).toEqual(["All"]);
+
+    fireEvent.click(within(screen.getByRole("group", { name: "HSL view" })).getByRole("button", { name: "Tabs" }));
+    cleanup();
+    rig.changeSetting("defaultView", "all");
+    render(React.createElement(Panel));
+    expect(holding()).toEqual(["All"]);
   });
 });
