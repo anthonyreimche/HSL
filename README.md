@@ -4,7 +4,9 @@ The Develop **HSL** panel: hue, saturation and luminance for eight colours
 (red, orange, yellow, green, aqua, blue, purple, magenta).
 
 - **Tabs** shows one band at a time; **All** stacks Hue, Saturation and
-  Luminance. Preferences ▸ HSL picks which one the panel opens on.
+  Luminance; **Colour** is a colour mixer: pick one of eight colour swatches and
+  its Hue, Saturation and Luminance sliders show together. All three write the
+  same bands. Preferences ▸ HSL picks which one the panel opens on.
 - **Target:** switch it on, then press on a colour in the photo and drag up or
   down to move the selected band for that colour. A colour between two bands
   moves both, by how much each one affects it. Escape switches it off; hold

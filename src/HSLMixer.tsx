@@ -10,6 +10,7 @@
 import { HSL_CHANNELS } from "./bands";
 import { React, api } from "./rt";
 import type { HSLAdjustments, HSLBand, HSLChannel } from "./safelight";
+import type { HslView } from "./settings";
 
 export const BAND_OPTIONS: { value: HSLBand; label: string }[] = [
   { value: "hue", label: "Hue" },
@@ -62,9 +63,13 @@ export interface HSLMixerProps {
   /** Controlled band selection (shared with the target tool). */
   selectedBand?: HSLBand;
   onBandChange?: (band: HSLBand) => void;
+  /** Controlled colour selection of the Colour layout. */
+  selectedColour?: HSLChannel;
+  onColourChange?: (colour: HSLChannel) => void;
   /** "tabs": one band at a time (Hue|Sat|Lum). "all": every band stacked.
+   *  "colour": one colour's three bands, picked from a row of swatches.
    *  Defaults to "tabs". */
-  view?: "tabs" | "all";
+  view?: HslView;
 }
 
 /** The 8 colour sliders for one band. */
@@ -107,11 +112,70 @@ function BandSliders({
   );
 }
 
-export function HSLMixer({ value, onChange, onCommit, selectedBand, onBandChange, view = "tabs" }: HSLMixerProps) {
+/** One colour's Hue, Saturation and Luminance sliders. */
+function ColourSliders({
+  channel,
+  value,
+  onChange,
+  onCommit,
+}: {
+  channel: HSLChannel;
+  value: HSLAdjustments;
+  onChange: HSLMixerProps["onChange"];
+  onCommit: HSLMixerProps["onCommit"];
+}) {
+  const { Slider } = api.components;
+  const { Stack } = api.ui;
+  return (
+    <Stack gap={2}>
+      {ALL_BANDS.map(({ value: band, title }) => (
+        <Slider
+          key={band}
+          label={title}
+          ariaLabel={`${channel} ${band}`}
+          value={onStep(value[band][channel])}
+          min={-100}
+          max={100}
+          step={STEP}
+          onChange={(v) => onChange(band, channel, onStep(v))}
+          onCommit={() => onCommit(band, channel)}
+        />
+      ))}
+    </Stack>
+  );
+}
+
+export function HSLMixer({
+  value,
+  onChange,
+  onCommit,
+  selectedBand,
+  onBandChange,
+  selectedColour,
+  onColourChange,
+  view = "tabs",
+}: HSLMixerProps) {
   const [internalBand, setInternalBand] = React.useState<HSLBand>("hue");
+  const [internalColour, setInternalColour] = React.useState<HSLChannel>("red");
   const band = selectedBand ?? internalBand;
   const setBand = onBandChange ?? setInternalBand;
-  const { SegmentedControl, Section, Stack } = api.ui;
+  const colour = selectedColour ?? internalColour;
+  const setColour = onColourChange ?? setInternalColour;
+  const { SegmentedControl, Section, Stack, ColourSwatches } = api.ui;
+
+  if (view === "colour") {
+    return (
+      <Stack gap={8}>
+        <ColourSwatches
+          ariaLabel="Colour"
+          items={HSL_CHANNELS.map((channel) => ({ id: channel, label: CHANNEL_NAMES[channel], colour: HSL_CHANNEL_COLORS[channel] }))}
+          value={colour}
+          onChange={(id) => setColour(id as HSLChannel)}
+        />
+        <ColourSliders channel={colour} value={value} onChange={onChange} onCommit={onCommit} />
+      </Stack>
+    );
+  }
 
   if (view === "all") {
     return (

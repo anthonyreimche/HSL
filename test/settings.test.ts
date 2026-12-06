@@ -37,6 +37,21 @@ describe("Preferences ▸ HSL hints", () => {
   });
 });
 
+describe("the opening view choice", () => {
+  const field = HSL_SETTINGS.fields.find((f) => f.key === "defaultView");
+  const options = field?.type === "select" ? field.options : [];
+
+  it("offers Tabs, All and Colour, opening on Tabs", () => {
+    expect(options.map((o) => o.value)).toEqual(["tabs", "all", "colour"]);
+    expect(options.find((o) => o.value === "colour")?.label).toBe("Colour");
+    expect(field?.default).toBe("tabs");
+  });
+
+  it("names the Colour view in its hint", () => {
+    expect(hint("defaultView")).toMatch(/Colour/);
+  });
+});
+
 describe("README", () => {
   it("says the band shaping reaches the photo's mixer, not masks'", () => {
     expect(readme).toMatch(/Masks' own HSL keeps the default Colour range and Smoothness/);

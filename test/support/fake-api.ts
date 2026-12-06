@@ -11,6 +11,7 @@ import * as React from "react";
 import { create } from "zustand";
 import type {
   ButtonProps,
+  ColourSwatchesProps,
   DevelopParams,
   DevelopStoreState,
   HSLAdjustments,
@@ -82,6 +83,23 @@ function SegmentedControl({ value, onChange, options }: SegmentedControlProps) {
         { key: o.value, type: "button", title: o.title, "data-active": value === o.value ? "true" : undefined, onClick: () => onChange(o.value) },
         o.label,
       ),
+    ),
+  );
+}
+
+function ColourSwatches({ items, value, onChange, ariaLabel }: ColourSwatchesProps) {
+  return React.createElement(
+    "div",
+    { role: "group", "aria-label": ariaLabel },
+    items.map((i) =>
+      React.createElement("button", {
+        key: i.id,
+        type: "button",
+        title: i.label,
+        "aria-label": i.label,
+        "data-active": value === i.id ? "true" : undefined,
+        onClick: () => onChange(i.id),
+      }),
     ),
   );
 }
@@ -186,7 +204,7 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
         };
       },
     },
-    ui: { tokens: TOKENS, Button, SegmentedControl, Section, Stack, Row },
+    ui: { tokens: TOKENS, Button, SegmentedControl, ColourSwatches, Section, Stack, Row },
   };
 
   return {

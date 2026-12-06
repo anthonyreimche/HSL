@@ -3,12 +3,12 @@
 // attribution-preservation term (GPL v3 §7b) — see LICENSE. This notice must
 // be preserved in derived versions.
 
-// The Develop "HSL" panel: the target tool's switch, the Tabs / All layout
+// The Develop "HSL" panel: the target tool's switch, the Tabs / All / Colour layout
 // switch and the mixer over the photo's bands; and its per-mask instance, the
 // same mixer over a mask's own bands. The target tool drives the photo's bands
 // only.
 
-import { pickView, selectBand, usePickedView, useSelectedBand } from "./band-store";
+import { pickView, selectBand, selectColour, usePickedView, useSelectedBand, useSelectedColour } from "./band-store";
 import { BAND_OPTIONS, HSLMixer } from "./HSLMixer";
 import { React, api } from "./rt";
 import type { HSLAdjustments, HSLBand, HSLChannel, MaskPanelContribution, PickDragTool } from "./safelight";
@@ -18,6 +18,7 @@ import { isDefaultHSL } from "./stages";
 const VIEWS: { value: HslView; label: string }[] = [
   { value: "tabs", label: "Tabs" },
   { value: "all", label: "All" },
+  { value: "colour", label: "Colour" },
 ];
 
 const withValue = (hsl: HSLAdjustments, band: HSLBand, channel: HSLChannel, value: number): HSLAdjustments => ({
@@ -60,6 +61,7 @@ export function hslPanel(target: PickDragTool) {
     const photoId = useDevelopStore((s) => s.photoId);
     const picking = api.develop.usePickDragHeld();
     const band = useSelectedBand();
+    const colour = useSelectedColour();
     const preferred = useDefaultView();
     const view = usePickedView() ?? preferred;
     const resting = isDefaultHSL(hsl);
@@ -99,9 +101,9 @@ export function hslPanel(target: PickDragTool) {
             </div>
           </Row>
 
-          {/* The All layout has no band tabs, so while the target tool is on a
+          {/* The All and Colour layouts have no band tabs, so while the target tool is on a
               compact band switch gives the drag its target. */}
-          {view === "all" && picking && (
+          {view !== "tabs" && picking && (
             <div role="group" aria-label="Target band">
               <SegmentedControl
                 size="sm"
@@ -121,6 +123,8 @@ export function hslPanel(target: PickDragTool) {
             onCommit={(b, channel) => void commitEdit(`HSL ${channel} ${b}`)}
             selectedBand={band}
             onBandChange={selectBand}
+            selectedColour={colour}
+            onColourChange={selectColour}
             view={view}
           />
         </Stack>

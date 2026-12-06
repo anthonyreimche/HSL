@@ -180,6 +180,29 @@ export interface SegmentedControlProps {
     size?: "sm" | "md";
 }
 
+export interface ColourSwatch {
+    id: string;
+    /** The swatch's tooltip and the name a screen reader gives it. */
+    label: string;
+    /** Any CSS colour. */
+    colour: string;
+}
+
+/** A row of colour dots, one chosen, for picking the colour a mixer edits.
+ *  Needs Safelight 3.2.10. */
+export interface ColourSwatchesProps {
+    items: ColourSwatch[];
+    /** The `id` of the chosen swatch. */
+    value: string;
+    onChange: (id: string) => void;
+    size?: "sm" | "md";
+    /** Every swatch dimmed and out of reach of the pointer and keyboard; their
+     *  tooltips still show. */
+    disabled?: boolean;
+    /** Names the row as a group to a screen reader. */
+    ariaLabel?: string;
+}
+
 export interface SectionProps {
     title: ReactNode;
     /** Optional control rendered at the right of the section header. */
@@ -286,6 +309,7 @@ export interface SafelightAPI {
     tokens: UiTokens;
     Button: (props: ButtonProps) => JSX.Element;
     SegmentedControl: (props: SegmentedControlProps) => JSX.Element;
+    ColourSwatches: (props: ColourSwatchesProps) => JSX.Element;
     Section: (props: SectionProps) => JSX.Element;
     Stack: (props: StackProps) => JSX.Element;
     Row: (props: RowProps) => JSX.Element;

@@ -13,7 +13,7 @@
 
 import type { SettingsContribution } from "./safelight";
 
-export type HslView = "tabs" | "all";
+export type HslView = "tabs" | "all" | "colour";
 
 export const VIEW_DEFAULT: HslView = "tabs";
 export const RANGE_DEFAULT = 100;
@@ -28,12 +28,13 @@ export const HSL_SETTINGS: SettingsContribution = {
     {
       key: "defaultView",
       label: "Default layout",
-      hint: "Tabs shows one band at a time; All stacks Hue, Saturation and Luminance.",
+      hint: "Tabs shows one band at a time; All stacks Hue, Saturation and Luminance; Colour shows one colour's Hue, Saturation and Luminance together.",
       type: "select",
       default: VIEW_DEFAULT,
       options: [
         { value: "tabs", label: "Tabs (one band)" },
         { value: "all", label: "All bands" },
+        { value: "colour", label: "Colour" },
       ],
     },
     {

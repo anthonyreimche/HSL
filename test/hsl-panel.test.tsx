@@ -6,7 +6,7 @@
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pickView, selectBand } from "../src/band-store";
+import { pickView, selectBand, selectColour } from "../src/band-store";
 import { HSL_MASK_PANEL, hslPanel } from "../src/HSLPanel";
 import { React, initRuntime } from "../src/rt";
 import { targetTool } from "../src/target";
@@ -27,6 +27,7 @@ function setup(prefs: Record<string, unknown> = {}) {
 afterEach(() => {
   cleanup();
   selectBand("hue");
+  selectColour("red");
   pickView(null);
   vi.useRealTimers();
 });
@@ -183,6 +184,97 @@ describe("the HSL panel", () => {
     expect(holding("HSL view")).toEqual(["All"]);
     act(() => rig.changeSetting("defaultView", "tabs"));
     expect(holding("HSL view")).toEqual(["Tabs"]);
+  });
+});
+
+describe("the Colour view", () => {
+  const COLOURS = ["Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"];
+  const swatch = (name: string) => within(screen.getByRole("group", { name: "Colour" })).getByRole("button", { name });
+  const marked = () =>
+    within(screen.getByRole("group", { name: "Colour" }))
+      .getAllByRole("button")
+      .filter((b) => b.dataset.active === "true")
+      .map((b) => b.getAttribute("aria-label"));
+
+  it("is a third choice of the view switch, after Tabs and All", () => {
+    setup();
+    const labels = within(screen.getByRole("group", { name: "HSL view" }))
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(labels).toEqual(["Tabs", "All", "Colour"]);
+    fireEvent.click(screen.getByRole("button", { name: "Colour" }));
+    expect(holding("HSL view")).toEqual(["Colour"]);
+  });
+
+  it("opens when Preferences picks it, with no band tabs", () => {
+    setup({ defaultView: "colour" });
+    expect(holding("HSL view")).toEqual(["Colour"]);
+    expect(screen.queryByRole("group", { name: "HSL band" })).toBeNull();
+  });
+
+  it("shows eight swatches, each named in a tooltip, red marked first", () => {
+    setup({ defaultView: "colour" });
+    const buttons = within(screen.getByRole("group", { name: "Colour" })).getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(COLOURS);
+    expect(buttons.map((b) => b.title)).toEqual(COLOURS);
+    expect(marked()).toEqual(["Red"]);
+  });
+
+  it("shows only the chosen colour's Hue, Saturation and Luminance sliders", () => {
+    const { rig, view } = setup({ defaultView: "colour" });
+    expect(rig.sliders(view.container).map((s) => s.ariaLabel)).toEqual(["red hue", "red saturation", "red luminance"]);
+    fireEvent.click(swatch("Blue"));
+    expect(marked()).toEqual(["Blue"]);
+    expect(rig.sliders(view.container)).toMatchObject([
+      { ariaLabel: "blue hue", value: 0 },
+      { ariaLabel: "blue saturation", value: -30 },
+      { ariaLabel: "blue luminance", value: 0 },
+    ]);
+  });
+
+  it("styles the sliders as the others: whole steps from -100 to 100", () => {
+    const { rig, view } = setup({ defaultView: "colour" });
+    for (const s of rig.sliders(view.container)) expect([s.min, s.max, s.step]).toEqual([-100, 100, 1]);
+  });
+
+  it("writes the chosen colour's band and commits under its colour and band", () => {
+    const { rig, view } = setup({ defaultView: "colour" });
+    fireEvent.click(swatch("Green"));
+    const lum = rig.sliders(view.container)[2];
+    act(() => {
+      lum.onChange(40);
+      lum.onCommit?.();
+    });
+    expect(rig.calls).toEqual([
+      { setParam: "hsl", value: { ...MIXED, luminance: { ...MIXED.luminance, green: 40 } } },
+      { commitEdit: "HSL green luminance" },
+    ]);
+  });
+
+  it("keeps the chosen colour when the panel mounts again", () => {
+    const { rig } = setup({ defaultView: "colour" });
+    fireEvent.click(swatch("Aqua"));
+    cleanup();
+    const Panel = hslPanel(targetTool(rig.api));
+    render(<Panel />);
+    expect(marked()).toEqual(["Aqua"]);
+  });
+
+  it("gives the target tool a band switch, as All does", () => {
+    setup({ defaultView: "colour" });
+    expect(screen.queryByRole("group", { name: "Target band" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Target" }));
+    expect(screen.getByRole("group", { name: "Target band" })).toBeTruthy();
+  });
+
+  it("leaves the mask instance on Tabs", () => {
+    const rig = fakeApi(MIXED);
+    rig.settings.set("defaultView", "colour");
+    initRuntime(rig.api);
+    const Mask = HSL_MASK_PANEL.component;
+    const view = render(<Mask />);
+    expect(rig.sliders(view.container)).toHaveLength(8);
+    expect(screen.queryByRole("group", { name: "Colour" })).toBeNull();
   });
 });
 
