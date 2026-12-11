@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pickView, selectBand, selectColour } from "../src/band-store";
 import { HSL_MASK_PANEL, hslPanel } from "../src/HSLPanel";
+import { HSL_CHANNEL_COLORS } from "../src/HSLMixer";
 import { React, initRuntime } from "../src/rt";
 import { targetTool } from "../src/target";
 import { DEFAULT_HSL, fakeApi } from "./support/fake-api";
@@ -151,6 +152,13 @@ describe("the HSL panel", () => {
     expect(["Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"].map((c) => screen.getAllByTitle(c).length)).toEqual([
       1, 1, 1, 1, 1, 1, 1, 1,
     ]);
+  });
+
+  it("marks each colour's row with the kit's ring in that colour, not a filled dot (#369)", () => {
+    setup();
+    const mark = screen.getByTitle("Red");
+    expect(mark.getAttribute("data-mark")).toBe(HSL_CHANNEL_COLORS.red);
+    expect(mark.getAttribute("data-filled")).toBeNull();
   });
 
   it("stretches the toolbar row, so Target stands as tall as the Tabs / All switch", () => {

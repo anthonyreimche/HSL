@@ -85,15 +85,12 @@ function BandSliders({
   onCommit: HSLMixerProps["onCommit"];
 }) {
   const { Slider } = api.components;
-  const { Stack, Row } = api.ui;
+  const { ColourMark, Stack, Row } = api.ui;
   return (
     <Stack gap={2}>
       {HSL_CHANNELS.map((channel) => (
         <Row key={channel} gap={6}>
-          <span
-            title={CHANNEL_NAMES[channel]}
-            style={{ width: 8, height: 8, flexShrink: 0, borderRadius: 9999, background: HSL_CHANNEL_COLORS[channel] }}
-          />
+          <ColourMark colour={HSL_CHANNEL_COLORS[channel]} title={CHANNEL_NAMES[channel]} />
           <div style={{ flex: 1 }}>
             <Slider
               label=""

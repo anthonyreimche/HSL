@@ -190,6 +190,15 @@ export interface ColourSwatch {
 
 /** A row of colour dots, one chosen, for picking the colour a mixer edits.
  *  Needs Safelight 3.2.10. */
+/** A coloured marker: a ring in its colour, filled only for the chosen one.
+ *  Needs Safelight 3.2.11. */
+export interface ColourMarkProps {
+  colour: string;
+  filled?: boolean;
+  size?: number;
+  title?: string;
+}
+
 export interface ColourSwatchesProps {
     items: ColourSwatch[];
     /** The `id` of the chosen swatch. */
@@ -310,6 +319,7 @@ export interface SafelightAPI {
     Button: (props: ButtonProps) => JSX.Element;
     SegmentedControl: (props: SegmentedControlProps) => JSX.Element;
     ColourSwatches: (props: ColourSwatchesProps) => JSX.Element;
+    ColourMark: (props: ColourMarkProps) => JSX.Element;
     Section: (props: SectionProps) => JSX.Element;
     Stack: (props: StackProps) => JSX.Element;
     Row: (props: RowProps) => JSX.Element;

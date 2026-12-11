@@ -125,19 +125,13 @@ var b = [
 	return t === 0 ? 0 : t;
 };
 function E({ band: n, value: r, onChange: i, onCommit: a }) {
-	let { Slider: o } = t.components, { Stack: s, Row: c } = t.ui;
-	return /* @__PURE__ */ e.createElement(s, { gap: 2 }, m.map((t) => /* @__PURE__ */ e.createElement(c, {
+	let { Slider: o } = t.components, { ColourMark: s, Stack: c, Row: l } = t.ui;
+	return /* @__PURE__ */ e.createElement(c, { gap: 2 }, m.map((t) => /* @__PURE__ */ e.createElement(l, {
 		key: t,
 		gap: 6
-	}, /* @__PURE__ */ e.createElement("span", {
-		title: C[t],
-		style: {
-			width: 8,
-			height: 8,
-			flexShrink: 0,
-			borderRadius: 9999,
-			background: S[t]
-		}
+	}, /* @__PURE__ */ e.createElement(s, {
+		colour: S[t],
+		title: C[t]
 	}), /* @__PURE__ */ e.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ e.createElement(o, {
 		label: "",
 		ariaLabel: `${t} ${n}`,

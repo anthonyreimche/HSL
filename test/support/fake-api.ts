@@ -11,6 +11,7 @@ import * as React from "react";
 import { create } from "zustand";
 import type {
   ButtonProps,
+  ColourMarkProps,
   ColourSwatchesProps,
   DevelopParams,
   DevelopStoreState,
@@ -102,6 +103,10 @@ function ColourSwatches({ items, value, onChange, ariaLabel }: ColourSwatchesPro
       }),
     ),
   );
+}
+
+function ColourMark({ colour, filled, title }: ColourMarkProps) {
+  return React.createElement("span", { title, "data-mark": colour, "data-filled": filled ? "true" : undefined });
 }
 
 function Section({ title, right, children }: SectionProps) {
@@ -204,7 +209,7 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
         };
       },
     },
-    ui: { tokens: TOKENS, Button, SegmentedControl, ColourSwatches, Section, Stack, Row },
+    ui: { tokens: TOKENS, Button, SegmentedControl, ColourSwatches, ColourMark, Section, Stack, Row },
   };
 
   return {
