@@ -46,6 +46,10 @@ const CHANNEL_NAMES: Record<HSLChannel, string> = {
   magenta: "Magenta",
 };
 
+/** A slider's accessible name, "red hue": one message per colour and band, so
+ *  each language words the pair as a whole. */
+const sliderName = (channel: HSLChannel, band: HSLBand): string => `${channel} ${band}`;
+
 const STEP = 1;
 
 /** `v` on the sliders' step: core's Slider prints its value raw, and a value
@@ -86,15 +90,16 @@ function BandSliders({
 }) {
   const { Slider } = api.components;
   const { ColourMark, Stack, Row } = api.ui;
+  const t = api.i18n.useT();
   return (
     <Stack gap={2}>
       {HSL_CHANNELS.map((channel) => (
         <Row key={channel} gap={6}>
-          <ColourMark colour={HSL_CHANNEL_COLORS[channel]} title={CHANNEL_NAMES[channel]} />
+          <ColourMark colour={HSL_CHANNEL_COLORS[channel]} title={t(CHANNEL_NAMES[channel])} />
           <div style={{ flex: 1 }}>
             <Slider
               label=""
-              ariaLabel={`${channel} ${band}`}
+              ariaLabel={t(sliderName(channel, band))}
               value={onStep(value[band][channel])}
               min={-100}
               max={100}
@@ -123,13 +128,14 @@ function ColourSliders({
 }) {
   const { Slider } = api.components;
   const { Stack } = api.ui;
+  const t = api.i18n.useT();
   return (
     <Stack gap={2}>
       {ALL_BANDS.map(({ value: band, title }) => (
         <Slider
           key={band}
-          label={title}
-          ariaLabel={`${channel} ${band}`}
+          label={t(title)}
+          ariaLabel={t(sliderName(channel, band))}
           value={onStep(value[band][channel])}
           min={-100}
           max={100}
@@ -159,13 +165,14 @@ export function HSLMixer({
   const colour = selectedColour ?? internalColour;
   const setColour = onColourChange ?? setInternalColour;
   const { SegmentedControl, Section, Stack, ColourSwatches } = api.ui;
+  const t = api.i18n.useT();
 
   if (view === "colour") {
     return (
       <Stack gap={8}>
         <ColourSwatches
-          ariaLabel="Colour"
-          items={HSL_CHANNELS.map((channel) => ({ id: channel, label: CHANNEL_NAMES[channel], colour: HSL_CHANNEL_COLORS[channel] }))}
+          ariaLabel={t("Colour")}
+          items={HSL_CHANNELS.map((channel) => ({ id: channel, label: t(CHANNEL_NAMES[channel]), colour: HSL_CHANNEL_COLORS[channel] }))}
           value={colour}
           onChange={(id) => setColour(id as HSLChannel)}
         />
@@ -178,7 +185,7 @@ export function HSLMixer({
     return (
       <Stack gap={12}>
         {ALL_BANDS.map((b) => (
-          <Section key={b.value} title={b.title}>
+          <Section key={b.value} title={t(b.title)}>
             <BandSliders band={b.value} value={value} onChange={onChange} onCommit={onCommit} />
           </Section>
         ))}
@@ -188,7 +195,7 @@ export function HSLMixer({
 
   return (
     <Stack gap={8}>
-      <div role="group" aria-label="HSL band">
+      <div role="group" aria-label={t("HSL band")}>
         <SegmentedControl
           size="sm"
           value={band}
@@ -196,7 +203,7 @@ export function HSLMixer({
             const picked = BAND_OPTIONS.find((o) => o.value === b);
             if (picked) setBand(picked.value);
           }}
-          options={BAND_OPTIONS}
+          options={BAND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
         />
       </div>
       <BandSliders band={band} value={value} onChange={onChange} onCommit={onCommit} />

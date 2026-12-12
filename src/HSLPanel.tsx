@@ -21,6 +21,12 @@ const VIEWS: { value: HslView; label: string }[] = [
   { value: "colour", label: "Colour" },
 ];
 
+const TARGET_TITLES: Record<HSLBand, string> = {
+  hue: "Click-drag up/down on the image to adjust hue",
+  saturation: "Click-drag up/down on the image to adjust saturation",
+  luminance: "Click-drag up/down on the image to adjust luminance",
+};
+
 const withValue = (hsl: HSLAdjustments, band: HSLBand, channel: HSLChannel, value: number): HSLAdjustments => ({
   ...hsl,
   [band]: { ...hsl[band], [channel]: value },
@@ -65,6 +71,7 @@ export function hslPanel(target: PickDragTool) {
     const preferred = useDefaultView();
     const view = usePickedView() ?? preferred;
     const resting = isDefaultHSL(hsl);
+    const t = api.i18n.useT();
 
     // While every band rests at 0 the stage is out of the program, and the
     // first band moved builds it in, which takes over a second on some GPUs.
@@ -74,21 +81,21 @@ export function hslPanel(target: PickDragTool) {
     }, [photoId, resting]);
 
     return (
-      <Panel title="HSL">
+      <Panel id="HSL" title={t("HSL")}>
         <Stack gap={8}>
           <Row justify="space-between" align="stretch" gap={8}>
             <Button
               size="sm"
               active={picking}
               aria-pressed={picking}
-              title={`Click-drag up/down on the image to adjust ${band}`}
+              title={t(TARGET_TITLES[band])}
               onClick={() => api.develop.setPickDrag(picking ? null : target)}
             >
               <PickerIcon />
-              Target
+              {t("Target")}
             </Button>
 
-            <div role="group" aria-label="HSL view">
+            <div role="group" aria-label={t("HSL view")}>
               <SegmentedControl
                 size="sm"
                 value={view}
@@ -96,7 +103,7 @@ export function hslPanel(target: PickDragTool) {
                   const picked = VIEWS.find((o) => o.value === v);
                   if (picked) pickView(picked.value);
                 }}
-                options={VIEWS}
+                options={VIEWS.map((o) => ({ ...o, label: t(o.label) }))}
               />
             </div>
           </Row>
@@ -104,7 +111,7 @@ export function hslPanel(target: PickDragTool) {
           {/* The All and Colour layouts have no band tabs, so while the target tool is on a
               compact band switch gives the drag its target. */}
           {view !== "tabs" && picking && (
-            <div role="group" aria-label="Target band">
+            <div role="group" aria-label={t("Target band")}>
               <SegmentedControl
                 size="sm"
                 value={band}
@@ -112,7 +119,7 @@ export function hslPanel(target: PickDragTool) {
                   const picked = BAND_OPTIONS.find((o) => o.value === b);
                   if (picked) selectBand(picked.value);
                 }}
-                options={BAND_OPTIONS}
+                options={BAND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
               />
             </div>
           )}
@@ -120,6 +127,7 @@ export function hslPanel(target: PickDragTool) {
           <HSLMixer
             value={hsl}
             onChange={(b, channel, v) => setParam("hsl", withValue(hsl, b, channel, v))}
+            // Undo's step names are stored with the edit, so they stay English.
             onCommit={(b, channel) => void commitEdit(`HSL ${channel} ${b}`)}
             selectedBand={band}
             onBandChange={selectBand}

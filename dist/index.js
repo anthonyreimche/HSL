@@ -120,70 +120,70 @@ var b = [
 	blue: "Blue",
 	purple: "Purple",
 	magenta: "Magenta"
-}, w = 1, T = (e) => {
-	let t = Math.round(e / w) * w;
+}, w = (e, t) => `${e} ${t}`, T = 1, E = (e) => {
+	let t = Math.round(e / T) * T;
 	return t === 0 ? 0 : t;
 };
-function E({ band: n, value: r, onChange: i, onCommit: a }) {
-	let { Slider: o } = t.components, { ColourMark: s, Stack: c, Row: l } = t.ui;
+function D({ band: n, value: r, onChange: i, onCommit: a }) {
+	let { Slider: o } = t.components, { ColourMark: s, Stack: c, Row: l } = t.ui, u = t.i18n.useT();
 	return /* @__PURE__ */ e.createElement(c, { gap: 2 }, m.map((t) => /* @__PURE__ */ e.createElement(l, {
 		key: t,
 		gap: 6
 	}, /* @__PURE__ */ e.createElement(s, {
 		colour: S[t],
-		title: C[t]
+		title: u(C[t])
 	}), /* @__PURE__ */ e.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ e.createElement(o, {
 		label: "",
-		ariaLabel: `${t} ${n}`,
-		value: T(r[n][t]),
+		ariaLabel: u(w(t, n)),
+		value: E(r[n][t]),
 		min: -100,
 		max: 100,
-		step: w,
-		onChange: (e) => i(n, t, T(e)),
+		step: T,
+		onChange: (e) => i(n, t, E(e)),
 		onCommit: () => a(n, t)
 	})))));
 }
-function D({ channel: n, value: r, onChange: i, onCommit: a }) {
-	let { Slider: o } = t.components, { Stack: s } = t.ui;
+function O({ channel: n, value: r, onChange: i, onCommit: a }) {
+	let { Slider: o } = t.components, { Stack: s } = t.ui, c = t.i18n.useT();
 	return /* @__PURE__ */ e.createElement(s, { gap: 2 }, x.map(({ value: t, title: s }) => /* @__PURE__ */ e.createElement(o, {
 		key: t,
-		label: s,
-		ariaLabel: `${n} ${t}`,
-		value: T(r[t][n]),
+		label: c(s),
+		ariaLabel: c(w(n, t)),
+		value: E(r[t][n]),
 		min: -100,
 		max: 100,
-		step: w,
-		onChange: (e) => i(t, n, T(e)),
+		step: T,
+		onChange: (e) => i(t, n, E(e)),
 		onCommit: () => a(t, n)
 	})));
 }
-function O({ value: n, onChange: r, onCommit: i, selectedBand: a, onBandChange: o, selectedColour: s, onColourChange: c, view: l = "tabs" }) {
-	let [u, d] = e.useState("hue"), [f, p] = e.useState("red"), h = a ?? u, g = o ?? d, _ = s ?? f, v = c ?? p, { SegmentedControl: y, Section: w, Stack: T, ColourSwatches: O } = t.ui;
-	return l === "colour" ? /* @__PURE__ */ e.createElement(T, { gap: 8 }, /* @__PURE__ */ e.createElement(O, {
-		ariaLabel: "Colour",
+function k({ value: n, onChange: r, onCommit: i, selectedBand: a, onBandChange: o, selectedColour: s, onColourChange: c, view: l = "tabs" }) {
+	let [u, d] = e.useState("hue"), [f, p] = e.useState("red"), h = a ?? u, g = o ?? d, _ = s ?? f, v = c ?? p, { SegmentedControl: y, Section: w, Stack: T, ColourSwatches: E } = t.ui, k = t.i18n.useT();
+	return l === "colour" ? /* @__PURE__ */ e.createElement(T, { gap: 8 }, /* @__PURE__ */ e.createElement(E, {
+		ariaLabel: k("Colour"),
 		items: m.map((e) => ({
 			id: e,
-			label: C[e],
+			label: k(C[e]),
 			colour: S[e]
 		})),
 		value: _,
 		onChange: (e) => v(e)
-	}), /* @__PURE__ */ e.createElement(D, {
+	}), /* @__PURE__ */ e.createElement(O, {
 		channel: _,
 		value: n,
 		onChange: r,
 		onCommit: i
 	})) : l === "all" ? /* @__PURE__ */ e.createElement(T, { gap: 12 }, x.map((t) => /* @__PURE__ */ e.createElement(w, {
 		key: t.value,
-		title: t.title
-	}, /* @__PURE__ */ e.createElement(E, {
+		title: k(t.title)
+	}, /* @__PURE__ */ e.createElement(D, {
 		band: t.value,
 		value: n,
 		onChange: r,
 		onCommit: i
 	})))) : /* @__PURE__ */ e.createElement(T, { gap: 8 }, /* @__PURE__ */ e.createElement("div", {
 		role: "group",
-		"aria-label": "HSL band"
+		"aria-label": k("HSL band")
 	}, /* @__PURE__ */ e.createElement(y, {
 		size: "sm",
 		value: h,
@@ -191,8 +191,11 @@ function O({ value: n, onChange: r, onCommit: i, selectedBand: a, onBandChange: 
 			let t = b.find((t) => t.value === e);
 			t && g(t.value);
 		},
-		options: b
-	})), /* @__PURE__ */ e.createElement(E, {
+		options: b.map((e) => ({
+			...e,
+			label: k(e.label)
+		}))
+	})), /* @__PURE__ */ e.createElement(D, {
 		band: h,
 		value: n,
 		onChange: r,
@@ -201,7 +204,7 @@ function O({ value: n, onChange: r, onCommit: i, selectedBand: a, onBandChange: 
 }
 //#endregion
 //#region src/settings.ts
-var k = "tabs", A = .5, ee = {
+var A = "tabs", j = .5, M = {
 	title: "HSL",
 	order: 60,
 	keywords: [
@@ -218,7 +221,7 @@ var k = "tabs", A = .5, ee = {
 			label: "Default layout",
 			hint: "Tabs shows one band at a time; All stacks Hue, Saturation and Luminance; Colour shows one colour's Hue, Saturation and Luminance together.",
 			type: "select",
-			default: k,
+			default: A,
 			options: [
 				{
 					value: "tabs",
@@ -259,13 +262,13 @@ var k = "tabs", A = .5, ee = {
 			label: "Target tool sensitivity",
 			hint: "How far an on-image drag moves the sliders. Higher moves them further.",
 			type: "number",
-			default: A,
+			default: j,
 			min: .1,
 			max: 1.5,
 			step: .05
 		}
 	]
-}, j = "safelight.hsl.mix", M = [
+}, N = "safelight.hsl.mix", P = [
 	...[
 		"uHslHue",
 		"uHslSat",
@@ -295,14 +298,14 @@ var k = "tabs", A = .5, ee = {
 		glslType: "float",
 		default: 1
 	}
-], N = "vec3 applyHSL(vec3 c) {\n  vec3 hsl = rgb2hsl(c);\n  // Protect near-neutral pixels: an achromatic pixel has no real hue (rgb2hsl\n  // reports 0 = red), so without this gate the Red sliders would tint/relight\n  // every grey. Fades the whole effect in over a low saturation threshold, so\n  // genuinely coloured pixels (even pale skies/skin) still respond fully.\n  float chromaW = smoothstep(0.0, 0.10, hsl.y);\n  if (chromaW < 1e-4) return c;\n\n  float hueDeg = hsl.x * 360.0;\n\n  float hueShift = 0.0;\n  float satAdj = 0.0;\n  float lumAdj = 0.0;\n  for (int i = 0; i < 8; i++) {\n    float wi = hslBandWeight(hueDeg, HSL_CENTERS[i], HSL_DPREV[i], HSL_DNEXT[i], uHslRange, uHslSmooth);\n    hueShift += uHslHue[i] * wi;\n    satAdj   += uHslSat[i] * wi;\n    lumAdj   += uHslLum[i] * wi;\n  }\n  hueShift *= chromaW;\n  satAdj   *= chromaW;\n  lumAdj   *= chromaW;\n\n  // Hue: rotate in HSL (luminance-invariant), ±30° at full slider.\n  hsl.x = fract(hsl.x + hueShift * (30.0 / 360.0));\n  vec3 rgb = hsl2rgb(hsl);\n\n  // Saturation: perceptual. Scale chroma around the pixel's true luminance, so a\n  // cut collapses the colour to its actual grey (not HSL-L's mid-range grey) and\n  // a boost doesn't clip the bright channel into a different hue on the way up.\n  if (abs(satAdj) > 1e-4) {\n    float Lp = luma(rgb);\n    rgb = mix(vec3(Lp), rgb, clamp(1.0 + satAdj, 0.0, 2.0));\n  }\n\n  // Luminance: hue-preserving gain (ratio-scale). Darkening a blue sky or lifting\n  // reds keeps the hue and per-channel saturation intact, unlike an HSL-L add\n  // which greys and shifts the colour. Gentle factor so shadows don't blow out.\n  if (abs(lumAdj) > 1e-4) {\n    rgb *= 1.0 + lumAdj * 0.6;\n  }\n\n  return clamp(rgb, 0.0, 1.0);\n}", P = (e, t, n) => typeof e == "number" && Number.isFinite(e) ? Math.min(n, Math.max(t, e / 100)) : 1, F = (e) => [
+], F = "vec3 applyHSL(vec3 c) {\n  vec3 hsl = rgb2hsl(c);\n  // Protect near-neutral pixels: an achromatic pixel has no real hue (rgb2hsl\n  // reports 0 = red), so without this gate the Red sliders would tint/relight\n  // every grey. Fades the whole effect in over a low saturation threshold, so\n  // genuinely coloured pixels (even pale skies/skin) still respond fully.\n  float chromaW = smoothstep(0.0, 0.10, hsl.y);\n  if (chromaW < 1e-4) return c;\n\n  float hueDeg = hsl.x * 360.0;\n\n  float hueShift = 0.0;\n  float satAdj = 0.0;\n  float lumAdj = 0.0;\n  for (int i = 0; i < 8; i++) {\n    float wi = hslBandWeight(hueDeg, HSL_CENTERS[i], HSL_DPREV[i], HSL_DNEXT[i], uHslRange, uHslSmooth);\n    hueShift += uHslHue[i] * wi;\n    satAdj   += uHslSat[i] * wi;\n    lumAdj   += uHslLum[i] * wi;\n  }\n  hueShift *= chromaW;\n  satAdj   *= chromaW;\n  lumAdj   *= chromaW;\n\n  // Hue: rotate in HSL (luminance-invariant), ±30° at full slider.\n  hsl.x = fract(hsl.x + hueShift * (30.0 / 360.0));\n  vec3 rgb = hsl2rgb(hsl);\n\n  // Saturation: perceptual. Scale chroma around the pixel's true luminance, so a\n  // cut collapses the colour to its actual grey (not HSL-L's mid-range grey) and\n  // a boost doesn't clip the bright channel into a different hue on the way up.\n  if (abs(satAdj) > 1e-4) {\n    float Lp = luma(rgb);\n    rgb = mix(vec3(Lp), rgb, clamp(1.0 + satAdj, 0.0, 2.0));\n  }\n\n  // Luminance: hue-preserving gain (ratio-scale). Darkening a blue sky or lifting\n  // reds keeps the hue and per-channel saturation intact, unlike an HSL-L add\n  // which greys and shifts the colour. Gentle factor so shadows don't blow out.\n  if (abs(lumAdj) > 1e-4) {\n    rgb *= 1.0 + lumAdj * 0.6;\n  }\n\n  return clamp(rgb, 0.0, 1.0);\n}", I = (e, t, n) => typeof e == "number" && Number.isFinite(e) ? Math.min(n, Math.max(t, e / 100)) : 1, L = (e) => [
 	"hue",
 	"saturation",
 	"luminance"
 ].every((t) => m.every((n) => e[t][n] === 0));
-function I(e) {
+function R(e) {
 	let t = {
-		id: j,
+		id: N,
 		name: "HSL",
 		phase: "display-adjust",
 		anchor: "hsl"
@@ -310,20 +313,20 @@ function I(e) {
 		uHslHue: m.map((t) => e.hue[t] / 100),
 		uHslSat: m.map((t) => e.saturation[t] / 100),
 		uHslLum: m.map((t) => e.luminance[t] / 100),
-		uHslRange: P(t.settings("hueRange", 100), .25, 2),
-		uHslSmooth: P(t.settings("smoothness", 100), 0, 1)
+		uHslRange: I(t.settings("hueRange", 100), .25, 2),
+		uHslSmooth: I(t.settings("smoothness", 100), 0, 1)
 	});
 	return e === 1 ? {
 		...t,
 		glsl: "c = applyHSL(c);",
-		helpers: N,
-		uniforms: M,
+		helpers: F,
+		uniforms: P,
 		derive: n
 	} : {
 		...t,
 		glsl: "if (uHslActive) c = applyHSL(clamp(c, 0.0, 1.0));",
-		helpers: N,
-		uniforms: [...M, {
+		helpers: F,
+		uniforms: [...P, {
 			key: "uHslActive",
 			glslType: "bool",
 			default: !1
@@ -331,13 +334,13 @@ function I(e) {
 		dormantWhen: { uHslActive: !1 },
 		derive: (e, t) => ({
 			...n(e, t),
-			uHslActive: !F(e.hsl)
+			uHslActive: !L(e.hsl)
 		})
 	};
 }
 //#endregion
 //#region src/HSLPanel.tsx
-var L = [
+var z = [
 	{
 		value: "tabs",
 		label: "Tabs"
@@ -350,29 +353,36 @@ var L = [
 		value: "colour",
 		label: "Colour"
 	}
-], R = (e, t, n, r) => ({
+], B = {
+	hue: "Click-drag up/down on the image to adjust hue",
+	saturation: "Click-drag up/down on the image to adjust saturation",
+	luminance: "Click-drag up/down on the image to adjust luminance"
+}, V = (e, t, n, r) => ({
 	...e,
 	[t]: {
 		...e[t],
 		[n]: r
 	}
-}), z = 2e3, B = (e) => t.settings.onChange((t) => {
+}), H = 2e3, U = (e) => t.settings.onChange((t) => {
 	t === "defaultView" && e();
-}), V = () => t.settings.get("defaultView", k), H = () => e.useSyncExternalStore(B, V);
-function U(e) {
+}), W = () => t.settings.get("defaultView", A), G = () => e.useSyncExternalStore(U, W);
+function K(e) {
 	if (typeof requestIdleCallback == "function") {
-		let t = requestIdleCallback(e, { timeout: z });
+		let t = requestIdleCallback(e, { timeout: H });
 		return () => cancelIdleCallback(t);
 	}
-	let t = setTimeout(e, z);
+	let t = setTimeout(e, H);
 	return () => clearTimeout(t);
 }
-function W(n) {
+function q(n) {
 	return function() {
-		let { Panel: r, PickerIcon: i } = t.components, { Button: a, SegmentedControl: c, Row: d, Stack: m } = t.ui, h = t.stores.useDevelopStore, g = h((e) => e.params.hsl), _ = h((e) => e.setParam), v = h((e) => e.commitEdit), y = h((e) => e.photoId), x = t.develop.usePickDragHeld(), S = s(), C = u(), w = H(), T = p() ?? w, E = F(g);
+		let { Panel: r, PickerIcon: i } = t.components, { Button: a, SegmentedControl: c, Row: d, Stack: m } = t.ui, h = t.stores.useDevelopStore, g = h((e) => e.params.hsl), _ = h((e) => e.setParam), v = h((e) => e.commitEdit), y = h((e) => e.photoId), x = t.develop.usePickDragHeld(), S = s(), C = u(), w = G(), T = p() ?? w, E = L(g), D = t.i18n.useT();
 		return e.useEffect(() => {
-			if (y && E) return U(() => t.develop.prewarmStages());
-		}, [y, E]), /* @__PURE__ */ e.createElement(r, { title: "HSL" }, /* @__PURE__ */ e.createElement(m, { gap: 8 }, /* @__PURE__ */ e.createElement(d, {
+			if (y && E) return K(() => t.develop.prewarmStages());
+		}, [y, E]), /* @__PURE__ */ e.createElement(r, {
+			id: "HSL",
+			title: D("HSL")
+		}, /* @__PURE__ */ e.createElement(m, { gap: 8 }, /* @__PURE__ */ e.createElement(d, {
 			justify: "space-between",
 			align: "stretch",
 			gap: 8
@@ -380,22 +390,25 @@ function W(n) {
 			size: "sm",
 			active: x,
 			"aria-pressed": x,
-			title: `Click-drag up/down on the image to adjust ${S}`,
+			title: D(B[S]),
 			onClick: () => t.develop.setPickDrag(x ? null : n)
-		}, /* @__PURE__ */ e.createElement(i, null), "Target"), /* @__PURE__ */ e.createElement("div", {
+		}, /* @__PURE__ */ e.createElement(i, null), D("Target")), /* @__PURE__ */ e.createElement("div", {
 			role: "group",
-			"aria-label": "HSL view"
+			"aria-label": D("HSL view")
 		}, /* @__PURE__ */ e.createElement(c, {
 			size: "sm",
 			value: T,
 			onChange: (e) => {
-				let t = L.find((t) => t.value === e);
+				let t = z.find((t) => t.value === e);
 				t && f(t.value);
 			},
-			options: L
+			options: z.map((e) => ({
+				...e,
+				label: D(e.label)
+			}))
 		}))), T !== "tabs" && x && /* @__PURE__ */ e.createElement("div", {
 			role: "group",
-			"aria-label": "Target band"
+			"aria-label": D("Target band")
 		}, /* @__PURE__ */ e.createElement(c, {
 			size: "sm",
 			value: S,
@@ -403,10 +416,13 @@ function W(n) {
 				let t = b.find((t) => t.value === e);
 				t && o(t.value);
 			},
-			options: b
-		})), /* @__PURE__ */ e.createElement(O, {
+			options: b.map((e) => ({
+				...e,
+				label: D(e.label)
+			}))
+		})), /* @__PURE__ */ e.createElement(k, {
 			value: g,
-			onChange: (e, t, n) => _("hsl", R(g, e, t, n)),
+			onChange: (e, t, n) => _("hsl", V(g, e, t, n)),
 			onCommit: (e, t) => void v(`HSL ${t} ${e}`),
 			selectedBand: S,
 			onBandChange: o,
@@ -416,7 +432,7 @@ function W(n) {
 		})));
 	};
 }
-var G = {
+var J = {
 	red: 0,
 	orange: 0,
 	yellow: 0,
@@ -425,24 +441,24 @@ var G = {
 	blue: 0,
 	purple: 0,
 	magenta: 0
-}, K = {
-	hue: G,
-	saturation: G,
-	luminance: G
+}, Y = {
+	hue: J,
+	saturation: J,
+	luminance: J
 };
-function q() {
-	let n = t.develop.useMaskScope(), r = n.hsl ?? K;
-	return /* @__PURE__ */ e.createElement(O, {
+function X() {
+	let n = t.develop.useMaskScope(), r = n.hsl ?? Y;
+	return /* @__PURE__ */ e.createElement(k, {
 		value: r,
-		onChange: (e, t, i) => n.setHsl(R(r, e, t, i)),
+		onChange: (e, t, i) => n.setHsl(V(r, e, t, i)),
 		onCommit: (e, t) => n.commit(`Mask HSL ${t} ${e}`)
 	});
 }
-var J = {
-	component: q,
+var ee = {
+	component: X,
 	order: 40,
 	owns: ["hsl"]
-}, Y = .01, X = {
+}, te = .01, Z = {
 	red: 0,
 	orange: 0,
 	yellow: 0,
@@ -451,11 +467,11 @@ var J = {
 	blue: 0,
 	purple: 0,
 	magenta: 0
-}, Z = {
-	hue: X,
-	saturation: X,
-	luminance: X
-}, te = (e) => Object.values(e).every((e) => Object.values(e).every((e) => e === 0)), Q = null, ne = (e, t) => {
+}, ne = {
+	hue: Z,
+	saturation: Z,
+	luminance: Z
+}, re = (e) => Object.values(e).every((e) => Object.values(e).every((e) => e === 0)), Q = null, ie = (e, t) => {
 	if (e.width < 1 || e.height < 1) return null;
 	Q ??= new OffscreenCanvas(1, 1);
 	let n = Q.getContext("2d", { willReadFrequently: !0 });
@@ -469,13 +485,13 @@ var J = {
 		s / 255
 	];
 };
-function re(e, t = ne) {
-	let n = null, r = null, i = e.stores.useDevelopStore, o = ([t, n, r]) => v(y(t, n, r), P(e.settings.get("hueRange", 100), .25, 2), P(e.settings.get("smoothness", 100), 0, 1)), s = (t) => {
+function ae(e, t = ie) {
+	let n = null, r = null, i = e.stores.useDevelopStore, o = ([t, n, r]) => v(y(t, n, r), I(e.settings.get("hueRange", 100), .25, 2), I(e.settings.get("smoothness", 100), 0, 1)), s = (t) => {
 		if (!t.weights || t.y === null) return;
 		t.moved = !0;
-		let n = -(t.y - t.startY) * e.settings.get("pickerSensitivity", A), { hsl: r } = i.getState().params, { band: a } = t, o = { ...r[a] };
+		let n = -(t.y - t.startY) * e.settings.get("pickerSensitivity", j), { hsl: r } = i.getState().params, { band: a } = t, o = { ...r[a] };
 		t.weights.forEach((e, r) => {
-			e < Y || (o[m[r]] = Math.round(Math.max(-100, Math.min(100, t.start[r] + n * e))));
+			e < te || (o[m[r]] = Math.round(Math.max(-100, Math.min(100, t.start[r] + n * e))));
 		}), i.getState().setParam("hsl", {
 			...r,
 			[a]: o
@@ -487,7 +503,7 @@ function re(e, t = ne) {
 	}, l = async (n, r) => {
 		let a = await e.develop.captureFrame({
 			...i.getState().params,
-			hsl: Z
+			hsl: ne
 		});
 		try {
 			return t(a, r) ?? n;
@@ -506,7 +522,7 @@ function re(e, t = ne) {
 				moved: !1,
 				released: !1
 			};
-			n = f, r = f, te(u) ? f.weights = o(e) : l(e, t).catch(() => e).then((e) => {
+			n = f, r = f, re(u) ? f.weights = o(e) : l(e, t).catch(() => e).then((e) => {
 				r === f && (f.weights = o(e), s(f), f.released && c(f));
 			});
 		},
@@ -521,17 +537,17 @@ function re(e, t = ne) {
 }
 //#endregion
 //#region src/index.tsx
-var $ = "core.hsl", ie = /* @__PURE__ */ new Set(["hueRange", "smoothness"]);
-function ae(e) {
+var $ = "core.hsl", oe = /* @__PURE__ */ new Set(["hueRange", "smoothness"]);
+function se(e) {
 	let { photoId: t, params: n, setParam: r } = e.stores.useDevelopStore.getState();
 	t && r("hsl", { ...n.hsl });
 }
-var oe = 3;
-function se(e) {
-	n(e), e.registerProcessingStage(I(3)), e.registerPanel({
+var ce = 3;
+function le(e) {
+	n(e), e.registerProcessingStage(R(3)), e.registerPanel({
 		id: $,
 		title: "HSL",
-		component: W(re(e)),
+		component: q(ae(e)),
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -541,12 +557,12 @@ function se(e) {
 		},
 		modules: ["develop"],
 		onReset: () => void e.stores.useDevelopStore.getState().resetParams(["hsl"], "Reset HSL"),
-		mask: J
-	}), e.registerSettings(ee), e.settings.onChange((t) => {
-		t === "defaultView" && f(null), ie.has(t) && ae(e);
+		mask: ee
+	}), e.registerSettings(M), e.settings.onChange((t) => {
+		t === "defaultView" && f(null), oe.has(t) && se(e);
 	});
 }
 //#endregion
-export { oe as LINE, $ as PANEL_ID, se as activate };
+export { ce as LINE, $ as PANEL_ID, le as activate };
 
 //# sourceMappingURL=index.js.map

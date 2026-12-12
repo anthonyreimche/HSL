@@ -68,6 +68,17 @@ export interface Rig {
   sliders(root: ParentNode): SliderProps[];
   /** How many times the live view was asked to build this extension's stages ahead. */
   prewarms(): number;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
+}
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
+export interface Language {
+  language?: string;
+  messages?: Record<string, string>;
 }
 
 function Button({ active, variant: _variant, size: _size, full: _full, type = "button", children, ...rest }: ButtonProps) {
@@ -127,7 +138,12 @@ function Row({ children, gap, align, style }: RowProps) {
   return React.createElement("div", { "data-row": gap, "data-align": align, style }, children);
 }
 
-export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
+export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL, { language = "en", messages = {} }: Language = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const calls: DevelopCall[] = [];
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
@@ -187,6 +203,13 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
         return () => void settingsListeners.delete(cb);
       },
     },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     components: { Panel, Slider, PickerIcon },
     stores: { useDevelopStore: develop },
     develop: {
@@ -235,5 +258,6 @@ export function fakeApi(hsl: HSLAdjustments = DEFAULT_HSL): Rig {
         return props;
       }),
     prewarms: () => prewarms,
+    asked,
   };
 }
